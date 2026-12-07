@@ -1,0 +1,15 @@
+node Playback "语音播报" {
+  var message "待播报文本": "一段文字";
+
+  node Compose "生成提示语" {
+    note "根据当前状态生成一条提示语。";
+    out @message;
+  }
+  node Speak "朗读提示语" {
+    note "将收到的文字朗读出来。";
+    in @message;
+  }
+
+  order Compose -> Speak;
+  flow Compose.message -> Speak.message;
+}

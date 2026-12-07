@@ -1,0 +1,14 @@
+{
+  "name": "arctave",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "arctave": "editor.mjs" },
+  "scripts": {
+    "editor": "node editor.mjs",
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "langium": "4.4.2"
+  }
+}

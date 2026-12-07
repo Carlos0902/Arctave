@@ -1,0 +1,57 @@
+@kind(DECISION)
+node ActionPlanner {
+  note "根据角色、需求、记忆和世界状态选择下一步动作。";
+  in persona "角色设定": "角色档案";
+  in needs "当前需求": "需求及优先级";
+  in memories "相关记忆": "记忆列表";
+  in world "周围环境": "世界状态快照";
+  out action "选定的动作": "动作意图";
+  out error "失败原因": "规划错误信息";
+  trigger DecisionTick;
+
+  node Generate "候选动作生成" {
+    note "候选动作生成";
+    in persona "角色设定": "角色档案";
+    in memories "相关记忆": "记忆列表";
+    out candidates "候选动作": "动作意图列表";
+
+    node Recall "记忆检索" {
+      note "从角色记忆中提取候选动作。";
+      in memories "相关记忆": "记忆列表";
+      out candidates "候选动作": "动作意图列表";
+    }
+    node Filter "候选筛选" {
+      note "按角色筛选候选动作。";
+      in persona "角色设定": "角色档案";
+      in candidates "候选动作": "动作意图列表";
+      out candidatesOut "筛选后的动作": "动作意图列表";
+    }
+    order Recall -> Filter;
+    flow self.memories -> Recall.memories;
+    flow Recall.candidates -> Filter.candidates;
+    flow self.persona -> Filter.persona;
+    flow Filter.candidatesOut -> self.candidates;
+  }
+  node Evaluate "效用评估" {
+    note "效用评估";
+    in candidates "候选动作": "动作意图列表";
+    in needs "当前需求": "需求及优先级";
+    in world "周围环境": "世界状态快照";
+    out ranked "排好序的动作": "按效用排序的动作列表";
+  }
+  node Select "动作选择" {
+    note "动作选择";
+    in ranked "排好序的动作": "按效用排序的动作列表";
+    out action "选定的动作": "动作意图";
+    out error "失败原因": "规划错误信息";
+  }
+  order Generate -> Evaluate -> Select;
+  flow self.persona -> Generate.persona;
+  flow self.memories -> Generate.memories;
+  flow self.needs -> Evaluate.needs;
+  flow self.world -> Evaluate.world;
+  flow Generate.candidates -> Evaluate.candidates;
+  flow Evaluate.ranked -> Select.ranked;
+  flow Select.action -> self.action;
+  flow Select.error -> self.error;
+}

@@ -1,0 +1,1028 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>架构节点</title>
+<style>
+main:not(.editing) [data-first-node]{display:none}
+*{box-sizing:border-box}body{margin:0;background:#faf8f3;color:#322e28;font-family:Georgia,"Times New Roman","Songti SC",SimSun,serif}
+main{max-width:1440px;margin:auto}article{container-type:inline-size;padding:0 0 1rem}button,summary{font:inherit;color:inherit;cursor:pointer}button{background:none}summary:focus-visible,button:focus-visible{outline:3px solid #457dbc;outline-offset:3px}
+.diagram{display:grid;grid-template-columns:31% 40% 29%;width:88%;margin:2.3cqw auto 0;align-items:stretch}
+.box{border:.26cqw solid #586d88;border-radius:1.7cqw;background:#efeeeb;overflow:hidden;display:grid}
+.node{display:flex;flex-direction:column;min-height:max(16cqw,calc(var(--ports)*8.8cqw + 12cqw))}
+.node>summary{text-align:center;list-style:none;background:#dcddde;border-radius:1.4cqw;padding:1.5cqw .8cqw;font-size:3.25cqw;line-height:1.22;overflow-wrap:anywhere}
+.steps{padding:4.5cqw 2.9cqw 0;display:grid;gap:3.9cqw}.steps:empty{padding:0}.step{position:relative;min-height:8.1cqw;border:.24cqw solid #ceccc8;border-radius:.9cqw;background:transparent;font-size:2.6cqw;overflow-wrap:anywhere;padding:.7cqw}.step:hover{background:#e4e5e2;border-color:#97a3ab}.connected:before{content:'';position:absolute;height:4.1cqw;width:.22cqw;background:#a6a39c;left:50%;bottom:calc(100% + .18cqw)}
+.steps:last-child{padding-bottom:3cqw}
+.rail{display:flex;flex-direction:column;justify-content:space-evenly;padding:8cqw 0 5cqw;min-width:0}.in{--color:#3585ff;text-align:right}.out{--color:#11a246}
+.port{position:relative;display:flex;flex-direction:column;gap:.7cqw;overflow-wrap:anywhere}.port span,.port small{padding:0 2.2cqw;font-size:2.8cqw;line-height:1.1}.port small{color:var(--color);font-size:2.35cqw}.port i{position:relative;height:.32cqw;background:var(--color)}.port i:before{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);border-left:1.5cqw solid var(--color);border-block:.78cqw solid transparent}.port i:after{content:'';position:absolute;top:50%;width:1.75cqw;height:1.75cqw;border-radius:50%;background:var(--color);transform:translate(-50%,-50%)}.in i:after{left:100%}.out i:after{left:0}
+nav,.routes{margin:1rem 6%;font:14px/1.6 system-ui;color:#59636c}nav:empty{display:none}nav button{border:0;padding:5px}.routes{width:fit-content}.routes code{overflow-wrap:anywhere}
+@media(max-width:650px){article{min-width:620px}body{overflow-x:auto}}
+.board{margin:4cqw auto;width:90%;padding:2.5cqw 3cqw;border:2px solid #596e85;border-radius:15px;background:#efeeeb}.board summary{font-size:clamp(18px,3cqw,36px)}
+.edge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);align-items:center;margin:2em 0;overflow-wrap:anywhere}
+.edge .step-frame>[data-open],.edge>button,.edge>span{padding:1.1em .4em;border:2px solid #76889a;border-radius:9px;background:#faf9f5;text-align:center;font-size:clamp(16px,2.7cqw,30px)}.edge .step-frame>[data-open]:hover{background:#dfe5e9}
+.parameter{display:grid;gap:7px;text-align:center;color:#277052}.parameter b,.parameter small{padding:0 .7em}.parameter b{color:#32322d;font-weight:500;font-size:clamp(16px,2.6cqw,29px)}.parameter small{font-size:clamp(13px,2cqw,23px)}.parameter i{height:3px;position:relative;background:currentColor}.parameter i:after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);border-left:10px solid;border-block:5px solid transparent}
+.routes:has(.edge){width:88%}
+.open-node{border:0;padding:0}.open-node:hover{text-decoration:underline}.pair{display:grid;grid-template-columns:15fr 25fr 20fr 25fr 15fr;align-items:stretch;margin:4cqw 1.5cqw;--ports:2}
+.pair .box{border-width:2px;border-radius:1.3cqw;min-width:0}.pair .node>summary{font-size:2.75cqw;padding:1.4cqw 0}.pair .steps{padding:3cqw 1.5cqw 0;gap:2.7cqw}.pair .step{min-height:5.5cqw;font-size:2.2cqw;border-width:2px}.pair .connected:before{height:2.9cqw}.pair .rail{padding:3cqw 0 1cqw}.pair .port span,.pair .port small{font-size:1.8cqw;padding:0 .9cqw}.pair .port small{font-size:1.55cqw}.pair .port i:after{width:1cqw;height:1cqw}
+.bridge{display:flex;flex-direction:column;justify-content:center;position:relative;gap:1em}.wire b{font-size:2.15cqw}.wire small{font-size:1.8cqw}.wire i:before{content:'';position:absolute;left:0;top:50%;width:1.2cqw;height:1.2cqw;border-radius:50%;background:currentColor;transform:translate(-50%,-50%)}.unlinked{display:flex;justify-content:space-between}.unlinked .rail{width:70%;padding:0}.unlinked .rail:empty,.unlinked:not(:has(.port)){display:none}.unlinked .in{margin-left:auto}.unlinked .port span,.unlinked .port small{font-size:1.5cqw}
+article:has(.canvas>.board){min-width:0}
+nav{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}nav .mode{margin-left:auto}nav .mode,.tools button,dialog button{border:1px solid #98a39f;border-radius:6px;padding:.4rem .8rem;background:#faf9f5}
+.editing .mode,dialog button[type=submit]{background:#33644e;color:white;border-color:#33644e}.tools{display:none}.editing [data-flow]{cursor:pointer;border-radius:5px}.editing [data-flow]:is(:hover,:focus-visible){background:#dce9dd;outline:2px solid #638b75}
+dialog{width:min(24rem,90vw);color:inherit;background:#faf8f3;border:1px solid #919b96;border-radius:12px;padding:1.5rem;font:15px/1.5 system-ui}dialog::backdrop{background:#202c2759}dialog h2{font-size:1.2rem;margin:0 0 1rem}dialog label{display:grid;gap:.3rem;margin:.8rem 0}dialog input{font:inherit;border:1px solid #98a39f;border-radius:5px;padding:.45rem}dialog footer{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+dialog [hidden]{display:none}
+.sort-list{display:none}.editing .sort-list{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:1rem 6%;font:14px system-ui}.sort-list::before{content:'执行顺序'}.sort-list button{border:1px solid #98a39f;border-radius:6px;padding:.4rem .8rem}
+.editing [data-open]{cursor:grab}.editing [data-open][aria-pressed=true]{outline:3px solid #33644e;outline-offset:-3px;background:#dce9dd}.editing [data-drop=before]{box-shadow:0 -4px #33644e}.editing [data-drop=after]{box-shadow:0 4px #33644e}.sort-list [data-drop=before]{box-shadow:-4px 0 #33644e}.sort-list [data-drop=after]{box-shadow:4px 0 #33644e}
+.editing [data-port]{cursor:pointer;border-radius:5px}.editing [data-port]:is(:hover,:focus-visible){background:#e6ecf2;outline:2px solid var(--color)}
+.canvas{min-width:0;container-type:inline-size}.canvas:focus{outline:none}.editing .workspace{display:grid;grid-template-columns:clamp(115px,13vw,172px) minmax(0,1fr);gap:12px;align-items:start;padding:0 12px}
+.editing .tools{display:grid;position:sticky;top:12px;gap:.6rem;padding:14px 10px;border:1px solid #c7cec8;border-radius:10px;background:#f3f3ee;color:#334139;font:14px/1.5 system-ui}.tools h2{margin:0;font-size:15px}.tools small{color:#57665c}.status:empty{display:none}
+.palette-node{cursor:grab;user-select:none;border:1px solid #718678;border-radius:6px;padding:.6rem;text-align:center;background:#fff}.palette-node:active{cursor:grabbing}
+.editing [data-drop=inside]{outline:3px dashed #33644e;outline-offset:-3px}
+#node-ghost{position:fixed;top:0;left:0;z-index:100;pointer-events:none;user-select:none;display:flex;align-items:center;opacity:.8;font:14px/1.3 system-ui}
+#node-ghost[hidden]{display:none}#node-ghost strong{display:grid;place-items:center;width:82px;height:50px;border:2px solid #586d88;border-radius:9px;background:#efeeeb;color:#322e28}
+#node-ghost span{position:relative;width:48px;padding-bottom:3px;border-bottom:3px solid currentColor;text-align:center;color:#2474ed;background:#faf8f3d9}
+#node-ghost span:last-child{color:#118442}#node-ghost span::after{content:'';position:absolute;right:-1px;bottom:-6px;border-left:8px solid;border-block:5px solid transparent}
+#node-ghost span:last-child::before{content:'';position:absolute;left:-3px;bottom:-5px;width:7px;height:7px;border-radius:50%;background:currentColor}
+.file-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;padding:.75rem 3%;border-bottom:1px solid #c7cec8;background:#f3f3ee;font:14px system-ui}.menu-anchor{position:relative}.file-bar button{font:inherit;border:0;padding:.45rem .75rem;text-align:left;border-radius:5px}.file-bar button:hover:enabled{background:#e0e8e1}#file-toggle{background:#e4e9e1}#file-menu{position:absolute;z-index:5;top:calc(100% + 5px);left:0;width:12rem;padding:5px;background:#faf8f3;border:1px solid #b6c0b8;border-radius:8px;box-shadow:0 5px 16px #26362a26}#file-menu button{display:block;width:100%}#file-menu button:disabled{opacity:.45}#name-dialog [role=alert]{color:#9c332c}#name-dialog [role=alert]:empty{display:none}
+.step-frame{display:contents}.wire-handle,.socket-list,.parent-ports{display:none}
+.editing [data-wire-node]{position:relative}.editing .step-frame{display:grid;min-width:0}.editing .step-frame>[data-open]{width:100%;padding-inline:22px}
+.editing .parent-ports{display:block;margin:1rem 6%;width:fit-content;max-width:88%;padding:.4rem 26px;border:1px solid #87958b;border-radius:8px}
+.editing .wire-handle{position:absolute;z-index:1;inset-block:0;width:19px;display:grid;align-items:center;padding:0;border:0;background:transparent;color:var(--color);cursor:crosshair;touch-action:none;user-select:none}
+.editing .wire-handle.in{left:0}.editing .wire-handle.out{right:0}.wire-handle span{display:grid;place-items:center;width:17px;height:17px;font:bold 16px/1 system-ui;border-radius:50%;background:#fff;opacity:.64}
+.editing .wire-handle:is(:hover,:focus-visible){background:color-mix(in srgb,var(--color) 14%,transparent)}.wire-handle:is(:hover,:focus-visible) span{opacity:1}
+.editing .socket-list{display:flex;align-items:center;justify-content:center;align-self:end;flex-wrap:wrap;gap:3px;padding:3px 21px}.editing .socket{font:12px/1.3 system-ui;color:var(--color);background:#faf9f5;border:1px solid currentColor;border-radius:5px;padding:2px 5px;cursor:crosshair;touch-action:none;overflow-wrap:anywhere;max-width:100%}
+.editing .wire-target{outline:3px solid #16834e;outline-offset:-3px;background:#e0eee5}
+#flow-preview{position:fixed;inset:0;pointer-events:none;z-index:101;color:#698097}#flow-preview.ready{color:#16834e}#flow-preview svg{width:100%;height:100%}
+#canvas-flows{position:absolute;inset:0;z-index:1;width:100%;height:100%;overflow:visible;pointer-events:none}
+#canvas-flows path{fill:none;stroke:#39865c;stroke-width:2.5px}
+.editing #canvas-flows path{pointer-events:stroke;cursor:pointer}.editing #canvas-flows path:hover{stroke:#195c3c;stroke-width:5px}
+body{display:flex;flex-direction:column;min-height:100vh}
+main{position:relative;flex:1;width:100%;max-width:none;display:flow-root}
+main>article:not(.placed){max-width:1440px;margin-inline:auto}
+.placed:not([hidden]),.editing .placed .workspace,.placed .workspace{display:contents}
+.placed>.workspace>.canvas{--card-area:min(320px,94vw);--half-box:calc(var(--card-area)*.28);position:absolute;width:var(--card-area);left:clamp(var(--half-box),var(--node-x),calc(100% - var(--half-box)));top:var(--node-y);transform:translateX(-50%);pointer-events:none}
+.placed .canvas :is(.box,.port,.routes,.board,.pair,.sort-list,.parent-ports){pointer-events:auto}
+.placed .diagram{margin:0;width:100%;grid-template-columns:minmax(0,1fr) 56% minmax(0,1fr)}
+.placed .diagram .box{border-width:2px;border-radius:10px}.placed .diagram .node{min-height:76px}
+.placed .diagram summary{font-size:18px;padding:8px 20px}.placed .diagram .step{font-size:14px}
+.placed .diagram .rail{padding:8px 0}.placed .diagram .port span,.placed .diagram .port small{font-size:12px}
+.editing .placed.selected .diagram>.box{outline:2px solid #33644e;outline-offset:2px}
+.placed>nav,.editing .placed .tools{display:none}
+main:not(:has(article:not(.placed,[hidden])))>.placed:not([hidden]):not(.placed:not([hidden])~.placed)>nav{display:flex}
+main.editing:not(:has(article:not(.placed,[hidden])))>.placed:not([hidden]):not(.placed:not([hidden])~.placed) .tools{display:grid;margin-left:12px;width:clamp(115px,13vw,172px)}
+</style><main><article id="n0"  >
+      <nav><button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace"><aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside><div class="canvas" data-container="n0" tabindex="-1">
+      
+      <div class="diagram" style="--ports:4">
+        <div class="rail in"><div class="port" data-owner="n0" data-port="persona"><span>角色设定</span><i></i><small>角色档案</small></div><div class="port" data-owner="n0" data-port="needs"><span>当前需求</span><i></i><small>需求及优先级</small></div><div class="port" data-owner="n0" data-port="memories"><span>相关记忆</span><i></i><small>记忆列表</small></div><div class="port" data-owner="n0" data-port="world"><span>周围环境</span><i></i><small>世界状态快照</small></div></div>
+        <div class="box" data-wire-node="n0" data-container="n0" title="根据角色、需求、记忆和世界状态选择下一步动作。">
+          <details class="node" open><summary>ActionPlanner</summary>
+            <div class="steps"><div class="step-frame" data-wire-node="n0-Generate"><button class="step" data-open="n0-Generate" title="候选动作生成">候选动作生成</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div><div class="step-frame" data-wire-node="n0-Evaluate"><button class="step connected" data-open="n0-Evaluate" title="效用评估">效用评估</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Evaluate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Evaluate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0-Evaluate" data-side="out" data-socket="ranked" title="拖动连接，单击编辑">⇢ 排好序的动作</button></div></div><div class="step-frame" data-wire-node="n0-Select"><button class="step connected" data-open="n0-Select" title="动作选择">动作选择</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Select" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Select" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Select" data-side="in" data-socket="ranked" title="拖动连接，单击编辑">⇥ 排好序的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="action" title="拖动连接，单击编辑">⇢ 选定的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="error" title="拖动连接，单击编辑">⇢ 失败原因</button></div></div></div>
+          </details>
+          <button type="button" class="wire-handle in" data-side="in" data-owner="n0" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket in" data-owner="n0" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0" data-side="out" data-socket="action" title="拖动连接，单击编辑">⇢ 选定的动作</button><button class="socket out" data-owner="n0" data-side="out" data-socket="error" title="拖动连接，单击编辑">⇢ 失败原因</button></div>
+        </div><div class="rail out"><div class="port" data-owner="n0" data-port="action"><span>选定的动作</span><i></i><small>动作意图</small></div><div class="port" data-owner="n0" data-port="error"><span>失败原因</span><i></i><small>规划错误信息</small></div></div>
+      </div>
+      <details class="routes"><summary>执行顺序与数据流</summary><p>Generate → Evaluate → Select</p><div class="edge">
+      <span title="self.persona">本节点</span><div class="parameter" data-flow="0"><b>角色设定</b><i></i><small>角色档案</small></div><div class="step-frame" data-wire-node="n0-Generate"><button data-open="n0-Generate" title="候选动作生成">候选动作生成</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div>
+    </div><div class="edge">
+      <span title="self.memories">本节点</span><div class="parameter" data-flow="1"><b>相关记忆</b><i></i><small>记忆列表</small></div><div class="step-frame" data-wire-node="n0-Generate"><button data-open="n0-Generate" title="候选动作生成">候选动作生成</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div>
+    </div><div class="edge">
+      <span title="self.needs">本节点</span><div class="parameter" data-flow="2"><b>当前需求</b><i></i><small>需求及优先级</small></div><div class="step-frame" data-wire-node="n0-Evaluate"><button data-open="n0-Evaluate" title="效用评估">效用评估</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Evaluate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Evaluate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0-Evaluate" data-side="out" data-socket="ranked" title="拖动连接，单击编辑">⇢ 排好序的动作</button></div></div>
+    </div><div class="edge">
+      <span title="self.world">本节点</span><div class="parameter" data-flow="3"><b>周围环境</b><i></i><small>世界状态快照</small></div><div class="step-frame" data-wire-node="n0-Evaluate"><button data-open="n0-Evaluate" title="效用评估">效用评估</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Evaluate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Evaluate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0-Evaluate" data-side="out" data-socket="ranked" title="拖动连接，单击编辑">⇢ 排好序的动作</button></div></div>
+    </div><div class="edge">
+      <div class="step-frame" data-wire-node="n0-Generate"><button data-open="n0-Generate" title="候选动作生成">候选动作生成</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div><div class="parameter" data-flow="4"><b>候选动作</b><i></i><small>动作意图列表</small></div><div class="step-frame" data-wire-node="n0-Evaluate"><button data-open="n0-Evaluate" title="效用评估">效用评估</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Evaluate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Evaluate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0-Evaluate" data-side="out" data-socket="ranked" title="拖动连接，单击编辑">⇢ 排好序的动作</button></div></div>
+    </div><div class="edge">
+      <div class="step-frame" data-wire-node="n0-Evaluate"><button data-open="n0-Evaluate" title="效用评估">效用评估</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Evaluate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Evaluate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0-Evaluate" data-side="out" data-socket="ranked" title="拖动连接，单击编辑">⇢ 排好序的动作</button></div></div><div class="parameter" data-flow="5"><b>排好序的动作</b><i></i><small>按效用排序的动作列表</small></div><div class="step-frame" data-wire-node="n0-Select"><button data-open="n0-Select" title="动作选择">动作选择</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Select" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Select" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Select" data-side="in" data-socket="ranked" title="拖动连接，单击编辑">⇥ 排好序的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="action" title="拖动连接，单击编辑">⇢ 选定的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="error" title="拖动连接，单击编辑">⇢ 失败原因</button></div></div>
+    </div><div class="edge">
+      <div class="step-frame" data-wire-node="n0-Select"><button data-open="n0-Select" title="动作选择">动作选择</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Select" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Select" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Select" data-side="in" data-socket="ranked" title="拖动连接，单击编辑">⇥ 排好序的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="action" title="拖动连接，单击编辑">⇢ 选定的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="error" title="拖动连接，单击编辑">⇢ 失败原因</button></div></div><div class="parameter" data-flow="6"><b>选定的动作</b><i></i><small>动作意图</small></div><span title="self.action">本节点</span>
+    </div><div class="edge">
+      <div class="step-frame" data-wire-node="n0-Select"><button data-open="n0-Select" title="动作选择">动作选择</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Select" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Select" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Select" data-side="in" data-socket="ranked" title="拖动连接，单击编辑">⇥ 排好序的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="action" title="拖动连接，单击编辑">⇢ 选定的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="error" title="拖动连接，单击编辑">⇢ 失败原因</button></div></div><div class="parameter" data-flow="7"><b>失败原因</b><i></i><small>规划错误信息</small></div><span title="self.error">本节点</span>
+    </div></details>
+      </div></div></article><article id="n0-Generate"  hidden>
+      <nav><button data-back="n0">← 返回上层</button><button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace"><aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside><div class="canvas" data-container="n0-Generate" tabindex="-1">
+      
+      <div class="diagram" style="--ports:2">
+        <div class="rail in"><div class="port" data-owner="n0-Generate" data-port="persona"><span>角色设定</span><i></i><small>角色档案</small></div><div class="port" data-owner="n0-Generate" data-port="memories"><span>相关记忆</span><i></i><small>记忆列表</small></div></div>
+        <div class="box" data-wire-node="n0-Generate" data-container="n0-Generate" title="候选动作生成">
+          <details class="node" open><summary>候选动作生成</summary>
+            <div class="steps"><div class="step-frame" data-wire-node="n0-Generate-Recall"><button class="step" data-open="n0-Generate-Recall" title="从角色记忆中提取候选动作。">记忆检索</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Recall" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Recall" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Recall" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate-Recall" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div><div class="step-frame" data-wire-node="n0-Generate-Filter"><button class="step connected" data-open="n0-Generate-Filter" title="按角色筛选候选动作。">候选筛选</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Filter" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Filter" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket out" data-owner="n0-Generate-Filter" data-side="out" data-socket="candidatesOut" title="拖动连接，单击编辑">⇢ 筛选后的动作</button></div></div></div>
+          </details>
+          <button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div>
+        </div><div class="rail out"><div class="port" data-owner="n0-Generate" data-port="candidates"><span>候选动作</span><i></i><small>动作意图列表</small></div></div>
+      </div>
+      <details class="routes"><summary>执行顺序与数据流</summary><p>Recall → Filter</p><div class="edge">
+      <span title="self.memories">本节点</span><div class="parameter" data-flow="0"><b>相关记忆</b><i></i><small>记忆列表</small></div><div class="step-frame" data-wire-node="n0-Generate-Recall"><button data-open="n0-Generate-Recall" title="从角色记忆中提取候选动作。">记忆检索</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Recall" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Recall" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Recall" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate-Recall" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div>
+    </div><div class="edge">
+      <div class="step-frame" data-wire-node="n0-Generate-Recall"><button data-open="n0-Generate-Recall" title="从角色记忆中提取候选动作。">记忆检索</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Recall" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Recall" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Recall" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate-Recall" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div></div><div class="parameter" data-flow="1"><b>候选动作</b><i></i><small>动作意图列表</small></div><div class="step-frame" data-wire-node="n0-Generate-Filter"><button data-open="n0-Generate-Filter" title="按角色筛选候选动作。">候选筛选</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Filter" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Filter" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket out" data-owner="n0-Generate-Filter" data-side="out" data-socket="candidatesOut" title="拖动连接，单击编辑">⇢ 筛选后的动作</button></div></div>
+    </div><div class="edge">
+      <span title="self.persona">本节点</span><div class="parameter" data-flow="2"><b>角色设定</b><i></i><small>角色档案</small></div><div class="step-frame" data-wire-node="n0-Generate-Filter"><button data-open="n0-Generate-Filter" title="按角色筛选候选动作。">候选筛选</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Filter" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Filter" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket out" data-owner="n0-Generate-Filter" data-side="out" data-socket="candidatesOut" title="拖动连接，单击编辑">⇢ 筛选后的动作</button></div></div>
+    </div><div class="edge">
+      <div class="step-frame" data-wire-node="n0-Generate-Filter"><button data-open="n0-Generate-Filter" title="按角色筛选候选动作。">候选筛选</button><button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Filter" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Filter" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket out" data-owner="n0-Generate-Filter" data-side="out" data-socket="candidatesOut" title="拖动连接，单击编辑">⇢ 筛选后的动作</button></div></div><div class="parameter" data-flow="3"><b>筛选后的动作</b><i></i><small>动作意图列表</small></div><span title="self.candidates">本节点</span>
+    </div></details>
+      </div></div></article><article id="n0-Generate-Recall"  hidden>
+      <nav><button data-back="n0-Generate">← 返回上层</button><button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace"><aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside><div class="canvas" data-container="n0-Generate-Recall" tabindex="-1">
+      
+      <div class="diagram" style="--ports:1">
+        <div class="rail in"><div class="port" data-owner="n0-Generate-Recall" data-port="memories"><span>相关记忆</span><i></i><small>记忆列表</small></div></div>
+        <div class="box" data-wire-node="n0-Generate-Recall" data-container="n0-Generate-Recall" title="从角色记忆中提取候选动作。">
+          <details class="node" open><summary>记忆检索</summary>
+            <div class="steps"></div>
+          </details>
+          <button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Recall" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Recall" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Recall" data-side="in" data-socket="memories" title="拖动连接，单击编辑">⇥ 相关记忆</button><button class="socket out" data-owner="n0-Generate-Recall" data-side="out" data-socket="candidates" title="拖动连接，单击编辑">⇢ 候选动作</button></div>
+        </div><div class="rail out"><div class="port" data-owner="n0-Generate-Recall" data-port="candidates"><span>候选动作</span><i></i><small>动作意图列表</small></div></div>
+      </div>
+      
+      </div></div></article><article id="n0-Generate-Filter"  hidden>
+      <nav><button data-back="n0-Generate">← 返回上层</button><button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace"><aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside><div class="canvas" data-container="n0-Generate-Filter" tabindex="-1">
+      
+      <div class="diagram" style="--ports:2">
+        <div class="rail in"><div class="port" data-owner="n0-Generate-Filter" data-port="persona"><span>角色设定</span><i></i><small>角色档案</small></div><div class="port" data-owner="n0-Generate-Filter" data-port="candidates"><span>候选动作</span><i></i><small>动作意图列表</small></div></div>
+        <div class="box" data-wire-node="n0-Generate-Filter" data-container="n0-Generate-Filter" title="按角色筛选候选动作。">
+          <details class="node" open><summary>候选筛选</summary>
+            <div class="steps"></div>
+          </details>
+          <button type="button" class="wire-handle in" data-side="in" data-owner="n0-Generate-Filter" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Generate-Filter" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="persona" title="拖动连接，单击编辑">⇥ 角色设定</button><button class="socket in" data-owner="n0-Generate-Filter" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket out" data-owner="n0-Generate-Filter" data-side="out" data-socket="candidatesOut" title="拖动连接，单击编辑">⇢ 筛选后的动作</button></div>
+        </div><div class="rail out"><div class="port" data-owner="n0-Generate-Filter" data-port="candidatesOut"><span>筛选后的动作</span><i></i><small>动作意图列表</small></div></div>
+      </div>
+      
+      </div></div></article><article id="n0-Evaluate"  hidden>
+      <nav><button data-back="n0">← 返回上层</button><button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace"><aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside><div class="canvas" data-container="n0-Evaluate" tabindex="-1">
+      
+      <div class="diagram" style="--ports:3">
+        <div class="rail in"><div class="port" data-owner="n0-Evaluate" data-port="candidates"><span>候选动作</span><i></i><small>动作意图列表</small></div><div class="port" data-owner="n0-Evaluate" data-port="needs"><span>当前需求</span><i></i><small>需求及优先级</small></div><div class="port" data-owner="n0-Evaluate" data-port="world"><span>周围环境</span><i></i><small>世界状态快照</small></div></div>
+        <div class="box" data-wire-node="n0-Evaluate" data-container="n0-Evaluate" title="效用评估">
+          <details class="node" open><summary>效用评估</summary>
+            <div class="steps"></div>
+          </details>
+          <button type="button" class="wire-handle in" data-side="in" data-owner="n0-Evaluate" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Evaluate" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="candidates" title="拖动连接，单击编辑">⇥ 候选动作</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="needs" title="拖动连接，单击编辑">⇥ 当前需求</button><button class="socket in" data-owner="n0-Evaluate" data-side="in" data-socket="world" title="拖动连接，单击编辑">⇥ 周围环境</button><button class="socket out" data-owner="n0-Evaluate" data-side="out" data-socket="ranked" title="拖动连接，单击编辑">⇢ 排好序的动作</button></div>
+        </div><div class="rail out"><div class="port" data-owner="n0-Evaluate" data-port="ranked"><span>排好序的动作</span><i></i><small>按效用排序的动作列表</small></div></div>
+      </div>
+      
+      </div></div></article><article id="n0-Select"  hidden>
+      <nav><button data-back="n0">← 返回上层</button><button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace"><aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside><div class="canvas" data-container="n0-Select" tabindex="-1">
+      
+      <div class="diagram" style="--ports:2">
+        <div class="rail in"><div class="port" data-owner="n0-Select" data-port="ranked"><span>排好序的动作</span><i></i><small>按效用排序的动作列表</small></div></div>
+        <div class="box" data-wire-node="n0-Select" data-container="n0-Select" title="动作选择">
+          <details class="node" open><summary>动作选择</summary>
+            <div class="steps"></div>
+          </details>
+          <button type="button" class="wire-handle in" data-side="in" data-owner="n0-Select" aria-label="单击添加输入，拖动连接节点" title="单击添加输入，拖动连接节点"><span>⊕</span></button><button type="button" class="wire-handle out" data-side="out" data-owner="n0-Select" aria-label="单击添加输出，拖动连接节点" title="单击添加输出，拖动连接节点"><span>⊕</span></button><div class="socket-list"><button class="socket in" data-owner="n0-Select" data-side="in" data-socket="ranked" title="拖动连接，单击编辑">⇥ 排好序的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="action" title="拖动连接，单击编辑">⇢ 选定的动作</button><button class="socket out" data-owner="n0-Select" data-side="out" data-socket="error" title="拖动连接，单击编辑">⇢ 失败原因</button></div>
+        </div><div class="rail out"><div class="port" data-owner="n0-Select" data-port="action"><span>选定的动作</span><i></i><small>动作意图</small></div><div class="port" data-owner="n0-Select" data-port="error"><span>失败原因</span><i></i><small>规划错误信息</small></div></div>
+      </div>
+      
+      </div></div></article></main>
+<div id="node-ghost" aria-hidden="true" hidden><span>输入</span><strong>节点</strong><span>输出</span></div>
+<dialog aria-labelledby="edit-title"><form><h2 id="edit-title"></h2>
+<label><span id="field-name"></span><input name="label" required></label>
+<label id="type-field">变量类型<input name="typeLabel"></label>
+<footer><button type="button" data-cancel>取消</button><button type="submit">确定</button></footer></form></dialog>
+<div id="flow-preview" hidden aria-hidden="true"><svg><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/></marker></defs><line stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#flow-arrow)"/></svg></div>
+<dialog aria-labelledby="flow-title"><form id="flow-form"><h2 id="flow-title"></h2><label>变量名称<input name="label" required></label><label>变量类型<input name="typeLabel" required></label><footer><button type="button" data-dismiss-flow>取消</button><button type="submit">确定</button></footer></form></dialog>
+<script type="application/json" id="model">[{"name":"ActionPlanner","kind":"DECISION","trigger":"DecisionTick","note":"根据角色、需求、记忆和世界状态选择下一步动作。","ports":[{"name":"persona","direction":"in","label":"角色设定","typeLabel":"角色档案","array":false},{"name":"needs","direction":"in","label":"当前需求","typeLabel":"需求及优先级","array":false},{"name":"memories","direction":"in","label":"相关记忆","typeLabel":"记忆列表","array":false},{"name":"world","direction":"in","label":"周围环境","typeLabel":"世界状态快照","array":false},{"name":"action","direction":"out","label":"选定的动作","typeLabel":"动作意图","array":false},{"name":"error","direction":"out","label":"失败原因","typeLabel":"规划错误信息","array":false}],"children":[{"name":"Generate","label":"候选动作生成","note":"候选动作生成","ports":[{"name":"persona","direction":"in","label":"角色设定","typeLabel":"角色档案","array":false},{"name":"memories","direction":"in","label":"相关记忆","typeLabel":"记忆列表","array":false},{"name":"candidates","direction":"out","label":"候选动作","typeLabel":"动作意图列表","array":false}],"children":[{"name":"Recall","label":"记忆检索","note":"从角色记忆中提取候选动作。","ports":[{"name":"memories","direction":"in","label":"相关记忆","typeLabel":"记忆列表","array":false},{"name":"candidates","direction":"out","label":"候选动作","typeLabel":"动作意图列表","array":false}],"children":[],"orders":[],"flows":[]},{"name":"Filter","label":"候选筛选","note":"按角色筛选候选动作。","ports":[{"name":"persona","direction":"in","label":"角色设定","typeLabel":"角色档案","array":false},{"name":"candidates","direction":"in","label":"候选动作","typeLabel":"动作意图列表","array":false},{"name":"candidatesOut","direction":"out","label":"筛选后的动作","typeLabel":"动作意图列表","array":false}],"children":[],"orders":[],"flows":[]}],"orders":[["Recall","Filter"]],"flows":[{"from":"self.memories","to":"Recall.memories","variable":{"id":"/ActionPlanner/Generate/self.memories","label":"相关记忆","typeLabel":"记忆列表"}},{"from":"Recall.candidates","to":"Filter.candidates","variable":{"id":"/ActionPlanner/Generate/Recall.candidates","label":"候选动作","typeLabel":"动作意图列表"}},{"from":"self.persona","to":"Filter.persona","variable":{"id":"/ActionPlanner/Generate/self.persona","label":"角色设定","typeLabel":"角色档案"}},{"from":"Filter.candidatesOut","to":"self.candidates","variable":{"id":"/ActionPlanner/Generate/Filter.candidatesOut","label":"筛选后的动作","typeLabel":"动作意图列表"}}]},{"name":"Evaluate","label":"效用评估","note":"效用评估","ports":[{"name":"candidates","direction":"in","label":"候选动作","typeLabel":"动作意图列表","array":false},{"name":"needs","direction":"in","label":"当前需求","typeLabel":"需求及优先级","array":false},{"name":"world","direction":"in","label":"周围环境","typeLabel":"世界状态快照","array":false},{"name":"ranked","direction":"out","label":"排好序的动作","typeLabel":"按效用排序的动作列表","array":false}],"children":[],"orders":[],"flows":[]},{"name":"Select","label":"动作选择","note":"动作选择","ports":[{"name":"ranked","direction":"in","label":"排好序的动作","typeLabel":"按效用排序的动作列表","array":false},{"name":"action","direction":"out","label":"选定的动作","typeLabel":"动作意图","array":false},{"name":"error","direction":"out","label":"失败原因","typeLabel":"规划错误信息","array":false}],"children":[],"orders":[],"flows":[]}],"orders":[["Generate","Evaluate","Select"]],"flows":[{"from":"self.persona","to":"Generate.persona","variable":{"id":"/ActionPlanner/self.persona","label":"角色设定","typeLabel":"角色档案"}},{"from":"self.memories","to":"Generate.memories","variable":{"id":"/ActionPlanner/self.memories","label":"相关记忆","typeLabel":"记忆列表"}},{"from":"self.needs","to":"Evaluate.needs","variable":{"id":"/ActionPlanner/self.needs","label":"当前需求","typeLabel":"需求及优先级"}},{"from":"self.world","to":"Evaluate.world","variable":{"id":"/ActionPlanner/self.world","label":"周围环境","typeLabel":"世界状态快照"}},{"from":"Generate.candidates","to":"Evaluate.candidates","variable":{"id":"/ActionPlanner/Generate.candidates","label":"候选动作","typeLabel":"动作意图列表"}},{"from":"Evaluate.ranked","to":"Select.ranked","variable":{"id":"/ActionPlanner/Evaluate.ranked","label":"排好序的动作","typeLabel":"按效用排序的动作列表"}},{"from":"Select.action","to":"self.action","variable":{"id":"/ActionPlanner/Select.action","label":"选定的动作","typeLabel":"动作意图"}},{"from":"Select.error","to":"self.error","variable":{"id":"/ActionPlanner/Select.error","label":"失败原因","typeLabel":"规划错误信息"}}]}]</script>
+
+<script>(function startViewer(createDiagramRenderer, childNames, installFileMenu, browserFiles, installFlowTools, installCanvasFlows) {
+  const diagram = createDiagramRenderer(childNames);
+  const main = document.querySelector('main');
+  const dialog = document.querySelector('dialog');
+  const form = dialog.querySelector('form');
+  const label = form.elements.namedItem('label');
+  const typeLabel = form.elements.namedItem('typeLabel');
+  const source = document.getElementById('model').textContent;
+  const editor = JSON.parse(document.getElementById('disk-editor')?.textContent ?? 'null');
+  const saveButton = document.querySelector('[data-save]');
+  const diskStatus = document.querySelector('#disk-status');
+  let savedModel = source;
+  let saving = false;
+  const dirty = () => editor && JSON.stringify(nodes) !== savedModel;
+  const storageKey = 'arctave-viewer:' + location.pathname;
+  let nodes = JSON.parse(source);
+  let editing = false;
+  let selection;
+  let selectedId;
+  let draggedId;
+  let draggingPalette = false;
+  const ghost = document.querySelector('#node-ghost');
+  const emptyDragImage = document.createElement('canvas');
+  emptyDragImage.width = emptyDragImage.height = 1;
+  function moveGhost(event) {
+    ghost.hidden = false;
+    const blank = main.contains(event.target) && dropTarget(event) === main;
+    const x = Math.max(0, Math.min(blank ? event.clientX - ghost.offsetWidth / 2 : event.clientX + 12, innerWidth - ghost.offsetWidth));
+    const y = Math.max(0, Math.min(blank ? event.clientY : event.clientY + 12, innerHeight - ghost.offsetHeight));
+    ghost.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+  }
+  function endPaletteDrag() {
+    draggingPalette = false;
+    ghost.hidden = true;
+  }
+  let clipboard;
+  let pasteOwner;
+  const undoStack = [];
+  const redoStack = [];
+  const edgeSelector = '[data-flow],[data-port]';
+  const returnTo = new Map();
+
+  function draw() {
+    endPaletteDrag();
+    main.innerHTML = nodes.map((node, i) => diagram(node, 'n' + i, null)).join('');
+    if (!nodes.length && (!editor || editor.file)) {
+      main.innerHTML = diagram(null, 'n0', null);
+    }
+  }
+
+  if (!nodes.length) draw();
+  try {
+    const draft = !editor && JSON.parse(localStorage.getItem(storageKey));
+    if (draft?.source === source) {
+      nodes = draft.nodes;
+      draw();
+    }
+  } catch {
+    nodes = JSON.parse(source);
+  }
+
+  function currentNode(id) {
+    const [root, ...path] = id.slice(1).split('-');
+    return path.reduce((parent, name) => parent.children.find(child => child.name === name), nodes[root]);
+  }
+
+  const parentId = id => id.includes('-') ? id.slice(0, id.lastIndexOf('-')) : '';
+  const selectedSelector = () => selectedId && selectedId.includes('-') ? '[data-open="' + selectedId + '"]' : '.canvas';
+  function selectNode(id) {
+    selectedId = id;
+    for (const panel of main.querySelectorAll('.placed')) panel.classList.toggle('selected', editing && panel.id === id);
+    for (const button of main.querySelectorAll('[data-open]')) {
+      if (editing) button.setAttribute('aria-pressed', String(button.dataset.open === id));
+      else button.removeAttribute('aria-pressed');
+    }
+  }
+  installFlowTools(main, { currentNode, parentId, nodePath, edit, remember, refresh });
+  const updateLinks = installCanvasFlows(main, () => nodes);
+  updateLinks();
+
+  function setEditing(value) {
+    editing = value;
+    main.classList.toggle('editing', editing);
+    updateLinks();
+    for (const button of main.querySelectorAll('.mode')) {
+      button.setAttribute('aria-pressed', String(editing));
+    }
+    selectNode(editing ? selectedId : undefined);
+    for (const button of main.querySelectorAll('[data-open]')) button.draggable = editing;
+    for (const edge of main.querySelectorAll(edgeSelector)) {
+      if (editing) {
+        edge.tabIndex = 0;
+        edge.setAttribute('role', 'button');
+        edge.title = '双击或按回车编辑变量';
+      } else {
+        edge.removeAttribute('tabindex');
+        edge.removeAttribute('role');
+        edge.removeAttribute('title');
+      }
+    }
+  }
+
+  function edit(control, insertion, rename = false) {
+    if (!editing) return;
+    const article = control.closest('article') ?? document.getElementById(control.dataset.owner);
+    const node = currentNode(insertion?.owner ?? (rename ? selectedId : control.dataset.owner) ?? article.id);
+    const port = node?.ports.find(p => p.name === (control.dataset.port ?? control.dataset.socket));
+    const variable = port ? {
+      id: port.variable, label: port.label ?? port.name,
+      typeLabel: port.typeLabel ?? (port.type + (port.array ? '[]' : ''))
+    } : node?.flows[control.dataset.flow]?.variable;
+    selection = { article, node, port, variable, control, insertion, rename };
+    dialog.querySelector('h2').textContent = variable ? '编辑变量' : rename ? '重命名节点' : node ? '添加子节点' : '添加第一个节点';
+    dialog.querySelector('#field-name').textContent = variable ? '变量名称' : '节点名称';
+    dialog.querySelector('#type-field').hidden = !variable;
+    typeLabel.disabled = !variable;
+    typeLabel.required = !!variable;
+    label.value = variable?.label ?? (rename ? node.label ?? node.name : '');
+    typeLabel.value = variable?.typeLabel ?? '';
+    dialog.showModal();
+    label.select();
+  }
+
+  main.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) {
+      if (editing && !event.target.closest('.tools')) {
+        pasteOwner = event.target.closest('[data-container]')?.dataset.container;
+        const card = event.target.closest('.placed .box');
+        selectNode(card?.closest('article').id);
+        if (card) {
+          event.preventDefault();
+          card.closest('.canvas').focus({ preventScroll: true });
+        }
+      }
+      return;
+    }
+    if (button.matches('.mode')) return setEditing(!editing);
+    if (button.hasAttribute('data-first-node')) return edit(button);
+    const current = button.closest('article');
+    const open = button.dataset.open;
+    const back = button.dataset.back;
+    if (open && editing) {
+      event.preventDefault();
+      selectNode(open);
+      button.focus({ preventScroll: true });
+      return;
+    }
+    selectNode(undefined);
+    if (!open && !back) return;
+    const target = document.getElementById(open || returnTo.get(current.id) || back);
+    if (open) returnTo.set(open, current.id);
+    current.hidden = true;
+    target.hidden = false;
+    updateLinks();
+    const focus = open ? '[data-back]' : '[data-open="' + current.id + '"]';
+    target.querySelector(focus)?.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  });
+
+  main.addEventListener('dblclick', event => {
+    const edge = event.target.closest(edgeSelector);
+    if (edge) edit(edge);
+  });
+  main.addEventListener('keydown', event => {
+    if (editing && event.target.matches(edgeSelector) && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      edit(event.target);
+    }
+  });
+  dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
+
+  function snapshot(article) {
+    return { nodes: structuredClone(nodes), selectedId, articleId: article.id,
+      visible: [...main.querySelectorAll('article:not([hidden])')].map(panel => panel.id) };
+  }
+
+  function remember(article) {
+    undoStack.push(snapshot(article));
+    if (undoStack.length > 100) undoStack.shift();
+    redoStack.length = 0;
+  }
+
+  function restore(from, to, article) {
+    if (!from.length) return;
+    to.push(snapshot(article));
+    const entry = from.pop();
+    nodes = entry.nodes;
+    selectedId = entry.selectedId;
+    pasteOwner = undefined;
+    refresh(entry.articleId, selectedSelector(), false, entry.visible);
+  }
+
+  function removeSelected() {
+    const parent = currentNode(parentId(selectedId));
+    const name = currentNode(selectedId).name;
+    parent.children = parent.children.filter(child => child.name !== name);
+    parent.orders = parent.orders.map(seq => seq.filter(step => step !== name)).filter(seq => seq.length);
+    parent.flows = parent.flows.filter(flow =>
+      !flow.from.startsWith(name + '.') && !flow.to.startsWith(name + '.'));
+    if (parent.displayOrder) parent.displayOrder = parent.displayOrder.filter(step => step !== name);
+    selectedId = undefined;
+  }
+
+  function nodePath(id) {
+    const [root, ...names] = id.slice(1).split('-');
+    return '/' + [nodes[root].name, ...names].join('/');
+  }
+
+  function rebaseVariables(node, oldPath, newPath) {
+    const rebase = id => id.startsWith(oldPath + '/') ? newPath + id.slice(oldPath.length) : id;
+    for (const port of node.ports) if (port.variable) port.variable = rebase(port.variable);
+    for (const flow of node.flows) flow.variable.id = rebase(flow.variable.id);
+    for (const child of node.children) rebaseVariables(child, oldPath, newPath);
+  }
+
+  function insertNode(owner, child, anchor, after, oldPath) {
+    const parent = currentNode(owner);
+    const names = childNames(parent);
+    const base = child.name;
+    let suffix = 2;
+    while (names.includes(child.name)) child.name = base + '_' + suffix++;
+    if (oldPath) rebaseVariables(child, oldPath, nodePath(owner) + '/' + child.name);
+    delete child.position;
+    delete child.canvasFlows;
+    parent.children.push(child);
+    names.splice(anchor ? names.indexOf(anchor) + Number(after) : names.length, 0, child.name);
+    parent.displayOrder = names;
+    if (anchor) {
+      for (const seq of parent.orders) {
+        const at = seq.indexOf(anchor);
+        if (at >= 0) seq.splice(at + Number(after), 0, child.name);
+      }
+    } else if (parent.orders.length === 1) parent.orders[0].push(child.name);
+    selectedId = owner + '-' + child.name;
+  }
+
+  function placeRoot(position, item) {
+    let index = nodes.length + 1;
+    while (nodes.some(n => n.name === 'Node' + index)) index++;
+    const child = item ? structuredClone(item.node) : {
+      label: '节点', ports: [], children: [], orders: [], flows: []
+    };
+    child.name = 'Node' + index;
+    child.position = position;
+    delete child.canvasFlows;
+    if (item) rebaseVariables(child, item.path, '/' + child.name);
+    const visible = [...main.querySelectorAll('article:not([hidden])')].map(el => el.id);
+    selectedId = 'n' + nodes.length;
+    nodes.push(child);
+    pasteOwner = undefined;
+    refresh(selectedId, '.canvas', false, [...visible, selectedId]);
+  }
+
+  function runCommand(command, article) {
+    if (!editing || dialog.open || !article) return;
+    if (command === 'undo') return restore(undoStack, redoStack, article);
+    if (command === 'redo') return restore(redoStack, undoStack, article);
+    const rootSelected = selectedId === article.id && !!currentNode(article.id)?.position;
+    const local = rootSelected || (selectedId && selectedId.startsWith(article.id + '-'));
+    if (command === 'paste' ? !clipboard : !local) return;
+    if (command === 'rename') return edit(article, null, true);
+    const inCanvas = pasteOwner && article.querySelector('[data-container="' + pasteOwner + '"]');
+    const owner = local && !rootSelected ? parentId(selectedId) : inCanvas ? pasteOwner : article.id;
+    const anchor = local ? currentNode(selectedId).name : null;
+    const copy = () => ({ node: structuredClone(currentNode(selectedId)), path: nodePath(selectedId) });
+    if (command === 'cut' || command === 'copy') clipboard = copy();
+    if (command === 'copy') return;
+    remember(article);
+    if (rootSelected) {
+      if (command === 'cut' || command === 'delete') {
+        const index = Number(selectedId.slice(1));
+        const visible = [...main.querySelectorAll('article:not([hidden])')].flatMap(panel => {
+          const [, root, path] = /^n(\d+)(.*)$/.exec(panel.id);
+          return +root === index ? [] : ['n' + (+root > index ? +root - 1 : root) + path];
+        });
+        const removed = nodes.splice(index, 1)[0];
+        for (const node of nodes) if (node.canvasFlows) {
+          node.canvasFlows = node.canvasFlows.filter(f => !f.to.startsWith(removed.name + '.'));
+          if (!node.canvasFlows.length) delete node.canvasFlows;
+        }
+        selectedId = pasteOwner = undefined;
+        return refresh(visible[0] ?? 'n0', '.canvas', false, visible.length ? visible : ['n0']);
+      }
+      const {x, y} = currentNode(selectedId).position;
+      return placeRoot({ x: x + 32, y: y + 32 }, command === 'duplicate' ? copy() : clipboard);
+    }
+    if (command === 'paste' && (!nodes.length || (!local && !inCanvas && clipboard.node.position))) {
+      const {x, y} = clipboard.node.position ?? { x: 180, y: 100 };
+      return placeRoot({ x: x + 32, y: y + 32 }, clipboard);
+    }
+    if (command === 'cut' || command === 'delete') {
+      pasteOwner = owner;
+      removeSelected();
+    } else {
+      const item = command === 'duplicate' ? copy() : clipboard;
+      insertNode(owner, structuredClone(item.node), anchor, true, item.path);
+    }
+    refresh(article, selectedSelector());
+  }
+
+  document.addEventListener('keydown', event => {
+    if (!editing || document.querySelector('dialog[open], #file-menu:not([hidden])') || event.defaultPrevented || event.isComposing || event.altKey ||
+      event.target.closest('input,textarea,select,[contenteditable=true]')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'escape') return selectNode(undefined);
+    const shortcut = event.ctrlKey || event.metaKey;
+    const command = shortcut
+      ? ({ c:'copy', x:'cut', v:'paste', d:'duplicate', z:event.shiftKey ? 'redo' : 'undo', y:'redo' })[key]
+      : ({ delete:'delete', f2:'rename' })[key];
+    if (!command) return;
+    const article = event.target.closest('article') ?? main.querySelector('article:not([hidden])');
+    event.preventDefault();
+    if (!event.repeat) runCommand(command, article);
+  });
+
+  main.addEventListener('dragstart', event => {
+    if (editing && event.target.closest('.palette-node')) {
+      draggingPalette = true;
+      event.dataTransfer.effectAllowed = 'copy';
+      event.dataTransfer.setData('text/plain', '节点');
+      event.dataTransfer.setDragImage(emptyDragImage, 0, 0);
+      moveGhost(event);
+      return;
+    }
+    const button = event.target.closest('[data-open]');
+    if (!editing || !button) return;
+    draggedId = button.dataset.open;
+    selectNode(draggedId);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', draggedId);
+  });
+
+  function dropTarget(event) {
+    if (editing && draggingPalette) {
+      const target = event.target.closest('.step,.sort-list [data-open],.box[data-container]');
+      if (target) return target;
+      if (event.target.closest('.board,.pair,.parent-ports,.routes,.sort-list,.port,.tools,nav,button')) return;
+      return main;
+    }
+    const button = event.target.closest('[data-open]');
+    const id = button?.dataset.open;
+    if (editing && draggedId && id && id !== draggedId && parentId(id) === parentId(draggedId)) return button;
+  }
+
+  function insertAfter(event, button) {
+    const rect = button.getBoundingClientRect();
+    return button.closest('.sort-list')
+      ? event.clientX >= rect.left + rect.width / 2
+      : event.clientY >= rect.top + rect.height / 2;
+  }
+
+  function clearDropMark() {
+    main.querySelector('[data-drop]')?.removeAttribute('data-drop');
+  }
+  document.addEventListener('dragover', event => {
+    if (draggingPalette) moveGhost(event);
+  });
+  document.addEventListener('dragleave', event => {
+    if (draggingPalette && !event.relatedTarget) ghost.hidden = true;
+  });
+  function allowDrop(event) {
+    clearDropMark();
+    const target = dropTarget(event);
+    if (!target) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = draggingPalette ? 'copy' : 'move';
+    if (target !== main) target.dataset.drop = target.dataset.container ? 'inside' : insertAfter(event, target) ? 'after' : 'before';
+  }
+  main.addEventListener('dragenter', allowDrop);
+  main.addEventListener('dragover', allowDrop);
+  main.addEventListener('dragend', () => {
+    draggedId = undefined;
+    endPaletteDrag();
+    clearDropMark();
+  });
+  main.addEventListener('drop', event => {
+    const target = dropTarget(event);
+    if (!target) return;
+    event.preventDefault();
+    if (draggingPalette) {
+      endPaletteDrag();
+      clearDropMark();
+      if (target === main) {
+        const rect = main.getBoundingClientRect();
+        const article = main.querySelector('article:not([hidden])');
+        remember(article);
+        return placeRoot({ x: Math.max(0, Math.round(event.clientX - rect.left)),
+          y: Math.max(0, Math.round(event.clientY - rect.top)) });
+      }
+      const sibling = target.dataset.open;
+      return edit(target, { owner: target.dataset.container ?? parentId(sibling),
+        anchor: sibling && currentNode(sibling).name, after: sibling && insertAfter(event, target) });
+    }
+    remember(target.closest('article'));
+    const parent = currentNode(parentId(draggedId));
+    const moved = currentNode(draggedId).name;
+    const anchor = currentNode(target.dataset.open).name;
+    const after = insertAfter(event, target);
+    const names = childNames(parent).filter(name => name !== moved);
+    names.splice(names.indexOf(anchor) + Number(after), 0, moved);
+    parent.displayOrder = names;
+    if (parent.orders.length <= 1) {
+      parent.orders = [names.slice()];
+    } else {
+      // Move the step next to the drop target while retaining the other execution paths.
+      parent.orders = parent.orders.map(seq => {
+        const remaining = seq.filter(name => name !== moved);
+        const index = remaining.indexOf(anchor);
+        if (index >= 0) remaining.splice(index + Number(after), 0, moved);
+        return remaining;
+      }).filter(seq => seq.length);
+      if (!parent.orders.some(seq => seq.includes(anchor))) {
+        parent.orders.push(after ? [anchor, moved] : [moved, anchor]);
+      }
+    }
+    draggedId = undefined;
+    refresh(target.closest('article'), '[data-open="' + selectedId + '"]');
+  });
+
+  function updateVariable(node, path, id, info, editedPort) {
+    for (const flow of node.flows) {
+
+      // Unbound flows derive their displayed variable from the source port.
+      if (flow.variable.id === path + '/' + flow.from) {
+        const [owner, name] = flow.from.split('.');
+        const sourceNode = owner === 'self' ? node : node.children.find(child => child.name === owner);
+        const sourcePort = sourceNode.ports.find(port => port.name === name);
+        if (sourcePort !== editedPort && flow.variable.id !== id) continue;
+        Object.assign(sourcePort, info);
+      } else if (flow.variable.id !== id) continue;
+      Object.assign(flow.variable, info);
+    }
+    for (const port of node.ports) {
+      if (port === editedPort || (id && port.variable === id)) Object.assign(port, info);
+    }
+    for (const child of node.children) updateVariable(child, path + '/' + child.name, id, info, editedPort);
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    for (const input of [label, typeLabel]) {
+      if (!input.disabled && !input.value.trim()) {
+        input.setCustomValidity('请输入有效内容');
+        input.reportValidity();
+        input.setCustomValidity('');
+        return;
+      }
+    }
+    const { node, article, port, variable, control, insertion, rename } = selection;
+    remember(article);
+    let focus;
+    if (variable) {
+      const info = { label: label.value.trim(), typeLabel: typeLabel.value.trim() };
+      for (const root of nodes) updateVariable(root, '/' + root.name, variable.id, info, port);
+      focus = port ? '[data-owner="' + control.dataset.owner + '"]:is([data-port="' + port.name + '"],[data-socket="' + port.name + '"])' : '[data-flow="' + control.dataset.flow + '"]';
+    } else if (rename) {
+      node.label = label.value.trim();
+      focus = selectedSelector();
+    } else {
+      const child = { name: 'Node' + ((node?.children.length ?? 0) + 1), label: label.value.trim(),
+        ports: [], children: [], orders: [], flows: [] };
+      if (insertion) insertNode(insertion.owner, child, insertion.anchor, insertion.after);
+      else nodes.push(child);
+      focus = selectedSelector();
+    }
+    dialog.close();
+    refresh(article, focus, control.closest('.board'));
+  });
+
+  function refresh(article, focus, showRoutes = false, visibleIds) {
+    const id = typeof article === 'string' ? article : article.id;
+    const visible = new Set(visibleIds ?? [...main.querySelectorAll('article:not([hidden])')].map(el => el.id));
+    const routesOpen = document.getElementById(id)?.querySelector('.routes')?.open || showRoutes;
+    draw();
+    for (const panel of main.querySelectorAll('article')) panel.hidden = !visible.has(panel.id);
+    setEditing(true);
+    const panel = document.getElementById(id);
+    const routes = panel.querySelector('.routes');
+    if (routes && routesOpen) routes.open = true;
+    const candidates = [...panel.querySelectorAll(focus)];
+    candidates.find(el => el.checkVisibility())?.focus();
+    if (editor) {
+      updateSaveState();
+      return;
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ source, nodes }));
+    } catch {
+      panel.querySelector('.status').textContent = '浏览器无法保存修改，本次修改仅在当前页面有效';
+    }
+  }
+
+  function updateSaveState() {
+    const changed = dirty();
+    saveButton.disabled = saving || !changed;
+    diskStatus.textContent = !editor.file ? '' : saving ? '正在保存…' : changed ? '有未保存的修改' : '已与磁盘同步';
+  }
+
+  if (editor) {
+    savedModel = JSON.stringify(nodes);
+    async function save() {
+      if (saving || !dirty() || dialog.open) return;
+      const submitted = JSON.stringify(nodes);
+      saving = true;
+      updateSaveState();
+      try {
+        if (editor.picked) {
+          diskStatus.textContent = '保存到原文件夹（含同名 HTML）…';
+          editor.revision = await browserFiles.savePicked(editor, JSON.parse(submitted));
+        } else {
+          const response = await fetch('/save?file=' + encodeURIComponent(editor.file), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nodes: JSON.parse(submitted), revision: editor.revision, source: editor.source })
+          });
+          if (!response.ok) throw Error(await response.text());
+          editor.revision = (await response.json()).revision;
+        }
+        savedModel = submitted;
+      } catch (error) {
+        saving = false;
+        updateSaveState();
+        if (error.name !== 'AbortError') diskStatus.textContent = '保存失败：' + error.message;
+        return;
+      }
+      saving = false;
+      updateSaveState();
+    }
+    let leaving = false;
+    window.addEventListener('pageshow', () => { leaving = false; });
+    installFileMenu(editor, {
+      save, dirty, browserFiles, busy: () => saving,
+      payload: () => ({ nodes, source: editor.source }),
+      leave(url) { leaving = true; location.assign(url); }
+    });
+    window.addEventListener('beforeunload', event => {
+      if (!leaving && (dirty() || saving)) { event.preventDefault(); event.returnValue = ''; }
+    });
+    setEditing(true);
+    updateSaveState();
+  }
+})(function createDiagramRenderer(childNames) {
+  const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+  function portRail(ports, direction, owner) {
+    return `<div class="rail ${direction}">${ports.filter(p => p.direction === direction).map(p =>
+      `<div class="port" data-owner="${owner}" data-port="${escape(p.name)}"><span>${escape(p.label ?? p.name)}</span><i></i><small>${escape(p.typeLabel ?? (p.type + (p.array ? '[]' : '')))}</small></div>`
+    ).join('')}</div>`;
+  }
+
+  function sockets(node, id) {
+    const handles = ['in', 'out'].map(dir => {
+      const label = dir === 'in' ? '输入' : '输出';
+      const hint = '单击添加' + label + '，拖动连接节点';
+      return `<button type="button" class="wire-handle ${dir}" data-side="${dir}" data-owner="${id}" aria-label="${hint}" title="${hint}"><span>⊕</span></button>`;
+    });
+    const ports = node.ports.map(p => `<button class="socket ${p.direction}" data-owner="${id}" data-side="${p.direction}" data-socket="${escape(p.name)}" title="拖动连接，单击编辑">${p.direction === 'in' ? '⇥' : '⇢'} ${escape(p.label ?? p.name)}</button>`).join('');
+    return handles.join('') + (ports ? '<div class="socket-list">' + ports + '</div>' : '');
+  }
+  function framed(node, id, button) {
+    return `<div class="step-frame" data-wire-node="${id}">${button}${sockets(node, id)}</div>`;
+  }
+  function nodeCard(node, id, linked = false) {
+    const ids = new Map(node.children.map(c => [c.name, id + '-' + c.name]));
+    const children = new Map(node.children.map(c => [c.name, c]));
+    const names = childNames(node);
+    const links = new Set(node.orders.flatMap(seq => seq.slice(1).map((to, i) => seq[i] + ':' + to)));
+    const steps = names.map((name, i) => {
+      const c = children.get(name);
+      const connected = links.has(names[i - 1] + ':' + name);
+      return framed(c, ids.get(name), `<button class="step${connected ? ' connected' : ''}" data-open="${ids.get(name)}" title="${escape(c.note ?? name)}">${escape(c.label ?? name)}</button>`);
+    }).join('');
+    const title = escape(node.label ?? node.name);
+    const heading = linked ? `<button class="open-node" data-open="${id}">${title}</button>` : title;
+    return `<div class="box" data-wire-node="${id}" data-container="${id}" title="${escape(node.note ?? '')}">
+          <details class="node" open><summary>${heading}</summary>
+            <div class="steps">${steps}</div>
+          </details>
+          ${sockets(node, id)}
+        </div>`;
+  }
+
+  function connectedPair(node, ids, children) {
+    if (children.size !== 2 || node.ports.length || !node.flows.length) return '';
+    const [first] = node.flows;
+    const left = children.get(first.from.split('.')[0]);
+    const right = children.get(first.to.split('.')[0]);
+    if (!left || !right || left === right) return '';
+    if (!node.flows.every(f => f.from.startsWith(left.name + '.') && f.to.startsWith(right.name + '.'))) return '';
+
+    const wires = node.flows.map(({variable}, index) => `<div class="wire parameter" data-flow="${index}"><b>${escape(variable.label)}</b><i></i><small>${escape(variable.typeLabel)}</small></div>`).join('');
+    const unused = (n, end) => n.ports.filter(p => !node.flows.some(f => f[end] === n.name + '.' + p.name));
+    return `<section class="pair">
+      ${portRail(left.ports, 'in', ids.get(left.name))}${nodeCard(left, ids.get(left.name), true)}
+      <div class="bridge">${wires}<div class="unlinked">${portRail(unused(left, 'from'), 'out', ids.get(left.name))}${portRail(unused(right, 'to'), 'in', ids.get(right.name))}</div></div>
+      ${nodeCard(right, ids.get(right.name), true)}${portRail(right.ports, 'out', ids.get(right.name))}
+    </section>`;
+  }
+
+  function diagram(node, id, parent) {
+    const palette = `<aside class="tools" aria-label="编辑工具">
+      <h2>工具面板</h2><div class="palette-node" draggable="true" title="拖入画布或节点卡片">节点</div><small>拖入画布或节点卡片</small>
+      <small class="status" role="status"></small></aside>`;
+    if (!node) return `<article id="${id}"><nav><button class="mode" aria-pressed="false">编辑模式</button> <button data-first-node>添加第一个节点</button></nav><div class="workspace">${palette}<div class="canvas" tabindex="-1"></div></div></article>`;
+    const ids = new Map(node.children.map(c => [c.name, id + '-' + c.name]));
+    const children = new Map(node.children.map(c => [c.name, c]));
+    const participants = new Set();
+    function endpoint(ref) {
+      const [owner] = ref.split('.');
+      if (owner === 'self') return `<span title="${escape(ref)}">本节点</span>`;
+      participants.add(owner);
+      const child = children.get(owner);
+      return framed(child, ids.get(owner), `<button data-open="${ids.get(owner)}" title="${escape(child.note ?? ref)}">${escape(child.label ?? owner)}</button>`);
+    }
+    const edges = node.flows.map((f, index) => `<div class="edge">
+      ${endpoint(f.from)}<div class="parameter" data-flow="${index}"><b>${escape(f.variable.label)}</b><i></i><small>${escape(f.variable.typeLabel)}</small></div>${endpoint(f.to)}
+    </div>`).join('');
+    const order = node.orders.map(seq => seq.map(escape).join(' → ')).join('<br>');
+    const graphOnly = edges && !node.ports.length && participants.size === children.size;
+    const count = Math.max(1, ...['in','out'].map(dir => node.ports.filter(p => p.direction === dir).length));
+    const pair = connectedPair(node, ids, children);
+    const sortList = pair || graphOnly ? `<div class="sort-list" aria-label="子节点顺序">${childNames(node).map(name =>
+      framed(children.get(name), ids.get(name), `<button data-open="${ids.get(name)}">${escape(children.get(name).label ?? name)}</button>`)
+    ).join('')}</div>` : '';
+    const placed = !parent && node.position;
+    const placement = placed ? `class="placed" style="--node-x:${Number(placed.x)}px;--node-y:${Number(placed.y)}px"` : '';
+    const panel = `<article id="${id}" ${placement} ${parent ? 'hidden' : ''}>
+      <nav>${parent ? '<button data-back="' + parent + '">← 返回上层</button>' : ''}<button class="mode" aria-pressed="false">编辑模式</button></nav>
+      <div class="workspace">${palette}<div class="canvas" data-container="${id}" tabindex="-1">
+      ${sortList ? '<div class="parent-ports" data-wire-node="' + id + '">' + escape(node.label ?? node.name) + sockets(node, id) + '</div>' : ''}${sortList}
+      ${pair || (graphOnly ? `<section class="board"><details open><summary title="${escape(node.note ?? '')}">${escape(node.label ?? node.name)}</summary>${edges}</details></section>` : `<div class="diagram" style="--ports:${count}">
+        ${portRail(node.ports, 'in', id)}
+        ${nodeCard(node, id)}${portRail(node.ports, 'out', id)}
+      </div>`)}
+      ${order || (edges && !graphOnly) ? `<details class="routes"><summary>${graphOnly ? '执行顺序' : '执行顺序与数据流'}</summary>${order ? '<p>' + order + '</p>' : ''}${graphOnly ? '' : edges}</details>` : ''}
+      </div></div></article>`;
+    return panel + node.children.map(c => diagram(c, ids.get(c.name), id)).join('');
+  }
+  return diagram;
+}, function childNames(node) {
+  return [...new Set([...(node.displayOrder ?? node.orders.flat()), ...node.children.map(child => child.name)])];
+}, null, null, function installFlowTools(main, { currentNode, parentId, nodePath, edit, remember, refresh }) {
+  const preview = document.querySelector('#flow-preview');
+  const line = preview.querySelector('line');
+  const form = document.querySelector('#flow-form');
+  const dialog = form.closest('dialog');
+  const label = form.elements.label;
+  const type = form.elements.typeLabel;
+  const typeOf = p => p.typeLabel ?? (p.type + (p.array ? '[]' : ''));
+  let gesture, pending, highlighted;
+
+  function endpoint(owner, side, name) {
+    return { owner, side, port: name && currentNode(owner).ports.find(p => p.name === name) };
+  }
+  function candidate(hit) {
+    const start = gesture.start;
+    if (!hit) return;
+    const socket = hit.closest('[data-side], [data-port]');
+    const owner = socket?.dataset.owner ?? hit.closest('[data-wire-node]')?.dataset.wireNode;
+    if (!owner || owner === start.owner) return;
+    const parent = parentId(start.owner);
+    const other = parentId(owner);
+    const scope = parent === other ? parent : parent === owner ? owner : other === start.owner ? start.owner : null;
+    if (scope == null || (scope && hit.closest('article') !== gesture.article)) return;
+    const side = owner === scope || start.owner === scope ? start.side : start.side === 'in' ? 'out' : 'in';
+    const end = endpoint(owner, side, socket?.dataset.socket ?? socket?.dataset.port);
+    if ((socket?.dataset.side ?? end.port?.direction ?? side) !== side) return;
+    if (start.port && end.port && (typeOf(start.port) !== typeOf(end.port) ||
+      (start.port.variable && end.port.variable && start.port.variable !== end.port.variable))) return;
+    const sourceFirst = start.owner === scope ? start.side === 'in' : start.side === 'out';
+    const [from, to] = sourceFirst ? [start, end] : [end, start];
+    const links = scope ? currentNode(scope).flows : currentNode(from.owner).canvasFlows ?? [];
+    if (from.port && to.port && links.some(f =>
+      f.from === ref(from, scope) && f.to === ref(to, scope))) return;
+    return { scope, from, to, element: socket ?? hit.closest('[data-wire-node]') };
+  }
+  function ref(end, scope) {
+    return (end.owner === scope ? 'self' : currentNode(end.owner).name) + '.' + end.port.name;
+  }
+  function ensurePort(end, info) {
+    if (end.port) return;
+    const ports = currentNode(end.owner).ports;
+    const base = end.side === 'in' ? 'input' : 'output';
+    let index = 1;
+    while (ports.some(p => p.name === base + index)) index++;
+    end.port = { name: base + index, direction: end.side, ...info };
+    ports.push(end.port);
+  }
+  function commit({ article, from, to, scope }, info) {
+    remember(article);
+    ensurePort(from, info);
+    if (to) {
+      ensurePort(to, info);
+      const source = ref(from, scope);
+      const flow = { from: source, to: ref(to, scope) };
+      if (scope) {
+        const p = to.port.variable ? to.port : from.port;
+        flow.variable = { id: p.variable ?? nodePath(scope) + '/' + source, label: p.label ?? p.name, typeLabel: typeOf(p) };
+        currentNode(scope).flows.push(flow);
+      } else {
+        (currentNode(from.owner).canvasFlows ??= []).push(flow);
+      }
+    }
+    refresh(article, '.canvas', !!to && !!scope);
+  }
+  function configure(plan) {
+    const existing = plan.from.port ?? plan.to?.port;
+    if (existing) return commit(plan, { label: existing.label ?? existing.name, typeLabel: typeOf(existing) });
+    pending = plan;
+    form.querySelector('h2').textContent = plan.to ? '连接数据流' : plan.from.side === 'in' ? '添加输入端口' : '添加输出端口';
+    label.value = plan.to ? '数据' : plan.from.side === 'in' ? '输入' : '输出';
+    type.value = '数据';
+    dialog.showModal();
+    label.select();
+  }
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!label.value.trim() || !type.value.trim()) return;
+    commit(pending, { label: label.value.trim(), typeLabel: type.value.trim() });
+    dialog.close();
+  };
+  form.querySelector('[data-dismiss-flow]').onclick = () => dialog.close();
+  function clickSocket(button) {
+    if (button.dataset.socket) return edit(button);
+    configure({ article: button.closest('article'), from: endpoint(button.dataset.owner, button.dataset.side) });
+  }
+  main.addEventListener('click', event => {
+    const button = event.target.closest('[data-side]');
+    if (!button) return;
+    event.stopImmediatePropagation();
+    if (event.detail === 0) clickSocket(button);
+  }, true);
+  main.addEventListener('pointerdown', event => {
+    const button = event.target.closest('[data-side]');
+    if (!button || !event.isPrimary || event.button !== 0 || !main.classList.contains('editing')) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    gesture = { button, id: event.pointerId, x: event.clientX, y: event.clientY, moved: false,
+      article: button.closest('article'), start: endpoint(button.dataset.owner, button.dataset.side, button.dataset.socket) };
+  });
+  function clear() {
+    if (!gesture) return;
+    const { button, id } = gesture;
+    gesture = null;
+    if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+    highlighted?.classList.remove('wire-target');
+    highlighted = null;
+    preview.hidden = true;
+  }
+  main.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const { x, y, start } = gesture;
+    if (!gesture.moved && Math.hypot(event.clientX - x, event.clientY - y) < 5) return;
+    gesture.moved = true;
+    const plan = candidate(document.elementFromPoint(event.clientX, event.clientY));
+    highlighted?.classList.remove('wire-target');
+    highlighted = plan?.element;
+    highlighted?.classList.add('wire-target');
+    preview.hidden = false;
+    preview.classList.toggle('ready', !!plan);
+    const forward = plan ? plan.from === start : start.side === 'out';
+    line.setAttribute('x1', forward ? x : event.clientX);
+    line.setAttribute('y1', forward ? y : event.clientY);
+    line.setAttribute('x2', forward ? event.clientX : x);
+    line.setAttribute('y2', forward ? event.clientY : y);
+  });
+  main.addEventListener('pointerup', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const { moved, button, article } = gesture;
+    const plan = moved && candidate(document.elementFromPoint(event.clientX, event.clientY));
+    clear();
+    if (plan) configure({ article, ...plan });
+    else if (!moved) clickSocket(button);
+  });
+  main.addEventListener('lostpointercapture', e => { if (e.pointerId === gesture?.id) clear(); });
+  window.addEventListener('blur', clear);
+  document.addEventListener('keydown', e => { if (gesture && e.key === 'Escape') clear(); });
+}, function installCanvasFlows(main, getNodes) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const layer = document.createElementNS(ns, 'svg');
+  layer.id = 'canvas-flows';
+  let frame;
+
+  function paint() {
+    frame = undefined;
+    const nodes = getNodes();
+    const scene = main.getBoundingClientRect();
+    const roots = new Map(nodes.map((node, i) => [node.name, { node, id: 'n' + i }]));
+    function endpoint(ref, output) {
+      const [owner, name] = ref.split('.');
+      const { node, id } = roots.get(owner);
+      const panel = document.getElementById(id);
+      if (panel.hidden) return;
+      const rail = panel.querySelector('.port[data-owner="' + id + '"][data-port="' + name + '"] i');
+      if (!rail?.checkVisibility()) return;
+      const rect = rail.getBoundingClientRect();
+      return { x: (output ? rect.right : rect.left) - scene.left, y: rect.y + rect.height / 2 - scene.top,
+        id, name, port: node.ports.find(p => p.name === name) };
+    }
+    const paths = document.createDocumentFragment();
+    for (const node of nodes) for (const flow of node.canvasFlows ?? []) {
+      const a = endpoint(flow.from, true);
+      const b = endpoint(flow.to, false);
+      if (!a || !b) continue;
+      const bend = Math.max(32, Math.min(140, Math.abs(b.x - a.x) / 2));
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M${a.x} ${a.y} C${a.x+bend} ${a.y} ${b.x-bend} ${b.y} ${b.x} ${b.y}`);
+      const variable = b.port.variable ? b : a;
+      path.dataset.owner = variable.id;
+      path.dataset.port = variable.name;
+      const title = document.createElementNS(ns, 'title');
+      title.textContent = variable.port.label ?? variable.name;
+      path.append(title);
+      paths.append(path);
+    }
+    layer.replaceChildren(paths);
+  }
+  function schedule() {
+    frame ??= requestAnimationFrame(paint);
+  }
+  const observer = new ResizeObserver(schedule);
+  main.addEventListener('toggle', schedule, true);
+  return function update() {
+    if (!layer.isConnected) main.prepend(layer);
+    observer.disconnect();
+    observer.observe(main);
+    for (const canvas of main.querySelectorAll('article:not([hidden]) .canvas')) observer.observe(canvas);
+    schedule();
+  };
+});</script></html>

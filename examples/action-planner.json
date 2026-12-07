@@ -1,0 +1,335 @@
+{
+  "nodes": [
+    {
+      "name": "ActionPlanner",
+      "kind": "DECISION",
+      "trigger": "DecisionTick",
+      "note": "根据角色、需求、记忆和世界状态选择下一步动作。",
+      "ports": [
+        {
+          "name": "persona",
+          "direction": "in",
+          "label": "角色设定",
+          "typeLabel": "角色档案",
+          "array": false
+        },
+        {
+          "name": "needs",
+          "direction": "in",
+          "label": "当前需求",
+          "typeLabel": "需求及优先级",
+          "array": false
+        },
+        {
+          "name": "memories",
+          "direction": "in",
+          "label": "相关记忆",
+          "typeLabel": "记忆列表",
+          "array": false
+        },
+        {
+          "name": "world",
+          "direction": "in",
+          "label": "周围环境",
+          "typeLabel": "世界状态快照",
+          "array": false
+        },
+        {
+          "name": "action",
+          "direction": "out",
+          "label": "选定的动作",
+          "typeLabel": "动作意图",
+          "array": false
+        },
+        {
+          "name": "error",
+          "direction": "out",
+          "label": "失败原因",
+          "typeLabel": "规划错误信息",
+          "array": false
+        }
+      ],
+      "children": [
+        {
+          "name": "Generate",
+          "label": "候选动作生成",
+          "note": "候选动作生成",
+          "ports": [
+            {
+              "name": "persona",
+              "direction": "in",
+              "label": "角色设定",
+              "typeLabel": "角色档案",
+              "array": false
+            },
+            {
+              "name": "memories",
+              "direction": "in",
+              "label": "相关记忆",
+              "typeLabel": "记忆列表",
+              "array": false
+            },
+            {
+              "name": "candidates",
+              "direction": "out",
+              "label": "候选动作",
+              "typeLabel": "动作意图列表",
+              "array": false
+            }
+          ],
+          "children": [
+            {
+              "name": "Recall",
+              "label": "记忆检索",
+              "note": "从角色记忆中提取候选动作。",
+              "ports": [
+                {
+                  "name": "memories",
+                  "direction": "in",
+                  "label": "相关记忆",
+                  "typeLabel": "记忆列表",
+                  "array": false
+                },
+                {
+                  "name": "candidates",
+                  "direction": "out",
+                  "label": "候选动作",
+                  "typeLabel": "动作意图列表",
+                  "array": false
+                }
+              ],
+              "children": [],
+              "orders": [],
+              "flows": []
+            },
+            {
+              "name": "Filter",
+              "label": "候选筛选",
+              "note": "按角色筛选候选动作。",
+              "ports": [
+                {
+                  "name": "persona",
+                  "direction": "in",
+                  "label": "角色设定",
+                  "typeLabel": "角色档案",
+                  "array": false
+                },
+                {
+                  "name": "candidates",
+                  "direction": "in",
+                  "label": "候选动作",
+                  "typeLabel": "动作意图列表",
+                  "array": false
+                },
+                {
+                  "name": "candidatesOut",
+                  "direction": "out",
+                  "label": "筛选后的动作",
+                  "typeLabel": "动作意图列表",
+                  "array": false
+                }
+              ],
+              "children": [],
+              "orders": [],
+              "flows": []
+            }
+          ],
+          "orders": [
+            [
+              "Recall",
+              "Filter"
+            ]
+          ],
+          "flows": [
+            {
+              "from": "self.memories",
+              "to": "Recall.memories",
+              "variable": {
+                "id": "/ActionPlanner/Generate/self.memories",
+                "label": "相关记忆",
+                "typeLabel": "记忆列表"
+              }
+            },
+            {
+              "from": "Recall.candidates",
+              "to": "Filter.candidates",
+              "variable": {
+                "id": "/ActionPlanner/Generate/Recall.candidates",
+                "label": "候选动作",
+                "typeLabel": "动作意图列表"
+              }
+            },
+            {
+              "from": "self.persona",
+              "to": "Filter.persona",
+              "variable": {
+                "id": "/ActionPlanner/Generate/self.persona",
+                "label": "角色设定",
+                "typeLabel": "角色档案"
+              }
+            },
+            {
+              "from": "Filter.candidatesOut",
+              "to": "self.candidates",
+              "variable": {
+                "id": "/ActionPlanner/Generate/Filter.candidatesOut",
+                "label": "筛选后的动作",
+                "typeLabel": "动作意图列表"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Evaluate",
+          "label": "效用评估",
+          "note": "效用评估",
+          "ports": [
+            {
+              "name": "candidates",
+              "direction": "in",
+              "label": "候选动作",
+              "typeLabel": "动作意图列表",
+              "array": false
+            },
+            {
+              "name": "needs",
+              "direction": "in",
+              "label": "当前需求",
+              "typeLabel": "需求及优先级",
+              "array": false
+            },
+            {
+              "name": "world",
+              "direction": "in",
+              "label": "周围环境",
+              "typeLabel": "世界状态快照",
+              "array": false
+            },
+            {
+              "name": "ranked",
+              "direction": "out",
+              "label": "排好序的动作",
+              "typeLabel": "按效用排序的动作列表",
+              "array": false
+            }
+          ],
+          "children": [],
+          "orders": [],
+          "flows": []
+        },
+        {
+          "name": "Select",
+          "label": "动作选择",
+          "note": "动作选择",
+          "ports": [
+            {
+              "name": "ranked",
+              "direction": "in",
+              "label": "排好序的动作",
+              "typeLabel": "按效用排序的动作列表",
+              "array": false
+            },
+            {
+              "name": "action",
+              "direction": "out",
+              "label": "选定的动作",
+              "typeLabel": "动作意图",
+              "array": false
+            },
+            {
+              "name": "error",
+              "direction": "out",
+              "label": "失败原因",
+              "typeLabel": "规划错误信息",
+              "array": false
+            }
+          ],
+          "children": [],
+          "orders": [],
+          "flows": []
+        }
+      ],
+      "orders": [
+        [
+          "Generate",
+          "Evaluate",
+          "Select"
+        ]
+      ],
+      "flows": [
+        {
+          "from": "self.persona",
+          "to": "Generate.persona",
+          "variable": {
+            "id": "/ActionPlanner/self.persona",
+            "label": "角色设定",
+            "typeLabel": "角色档案"
+          }
+        },
+        {
+          "from": "self.memories",
+          "to": "Generate.memories",
+          "variable": {
+            "id": "/ActionPlanner/self.memories",
+            "label": "相关记忆",
+            "typeLabel": "记忆列表"
+          }
+        },
+        {
+          "from": "self.needs",
+          "to": "Evaluate.needs",
+          "variable": {
+            "id": "/ActionPlanner/self.needs",
+            "label": "当前需求",
+            "typeLabel": "需求及优先级"
+          }
+        },
+        {
+          "from": "self.world",
+          "to": "Evaluate.world",
+          "variable": {
+            "id": "/ActionPlanner/self.world",
+            "label": "周围环境",
+            "typeLabel": "世界状态快照"
+          }
+        },
+        {
+          "from": "Generate.candidates",
+          "to": "Evaluate.candidates",
+          "variable": {
+            "id": "/ActionPlanner/Generate.candidates",
+            "label": "候选动作",
+            "typeLabel": "动作意图列表"
+          }
+        },
+        {
+          "from": "Evaluate.ranked",
+          "to": "Select.ranked",
+          "variable": {
+            "id": "/ActionPlanner/Evaluate.ranked",
+            "label": "排好序的动作",
+            "typeLabel": "按效用排序的动作列表"
+          }
+        },
+        {
+          "from": "Select.action",
+          "to": "self.action",
+          "variable": {
+            "id": "/ActionPlanner/Select.action",
+            "label": "选定的动作",
+            "typeLabel": "动作意图"
+          }
+        },
+        {
+          "from": "Select.error",
+          "to": "self.error",
+          "variable": {
+            "id": "/ActionPlanner/Select.error",
+            "label": "失败原因",
+            "typeLabel": "规划错误信息"
+          }
+        }
+      ]
+    }
+  ]
+}
